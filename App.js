@@ -1,32 +1,57 @@
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import HomeScreen from './src/screens/HomeScreen';
+import AddNoteScreen from './src/screens/AddNoteScreen';
+import EditNoteScreen from './src/screens/EditNoteScreen';
+import { COLORS } from './src/constants/theme';
+
+// Native Stack Navigator to handle screen transitions
+const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Notes App</Text>
-      <Text style={styles.subtitle}>Setting up React Native Notes Application</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <StatusBar style="dark" />
+        <Stack.Navigator
+          initialRouteName="Home"
+          screenOptions={{
+            headerStyle: {
+              backgroundColor: '#ffffff',
+            },
+            headerTintColor: COLORS.primary,
+            headerTitleStyle: {
+              fontWeight: '700',
+              fontSize: 18,
+              color: COLORS.text,
+            },
+            headerShadowVisible: false,
+            contentStyle: {
+              backgroundColor: COLORS.background,
+            },
+          }}
+        >
+          <Stack.Screen 
+            name="Home" 
+            component={HomeScreen} 
+            options={{ title: 'My Notes' }} 
+          />
+          <Stack.Screen 
+            name="AddNote" 
+            component={AddNoteScreen} 
+            options={{ title: 'Create Note' }} 
+          />
+          <Stack.Screen 
+            name="EditNote" 
+            component={EditNoteScreen} 
+            options={{ title: 'Edit Note' }} 
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#64748b',
-  },
-});
