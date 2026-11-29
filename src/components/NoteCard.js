@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS, CATEGORIES } from '../constants/theme';
+import { COLORS, CATEGORIES, NOTE_COLORS } from '../constants/theme';
 
 export default function NoteCard({ note, onPress, onShare, onDelete, onTogglePin }) {
   // Find category color configuration
@@ -8,10 +8,14 @@ export default function NoteCard({ note, onPress, onShare, onDelete, onTogglePin
     (cat) => cat.id.toLowerCase() === (note.category || 'general').toLowerCase()
   ) || { color: '#64748b', bg: '#f1f5f9' };
 
+  // Find note color theme
+  const noteTheme = NOTE_COLORS.find((c) => c.id === note.color) || NOTE_COLORS[0];
+
   return (
     <TouchableOpacity
       style={[
         styles.card,
+        { backgroundColor: noteTheme.bg, borderColor: note.isPinned ? '#a5b4fc' : noteTheme.border },
         note.isPinned && styles.cardPinned,
       ]}
       onPress={onPress}
@@ -86,12 +90,10 @@ export default function NoteCard({ note, onPress, onShare, onDelete, onTogglePin
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.cardBg,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -99,8 +101,7 @@ const styles = StyleSheet.create({
     elevation: 2, // Android shadow
   },
   cardPinned: {
-    borderColor: '#c7d2fe',
-    backgroundColor: '#fafbff',
+    borderWidth: 1.5,
   },
   header: {
     flexDirection: 'row',
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: 'rgba(0,0,0,0.05)',
     paddingTop: 10,
   },
   tapToEdit: {
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: 'rgba(79, 70, 229, 0.1)',
   },
   shareText: {
     fontSize: 13,
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   deleteButton: {
-    backgroundColor: COLORS.dangerLight,
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
   },
   deleteText: {
     fontSize: 13,

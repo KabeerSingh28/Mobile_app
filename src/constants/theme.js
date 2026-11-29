@@ -25,6 +25,15 @@ export const CATEGORIES = [
   { id: 'Ideas', label: 'Ideas', color: '#7e22ce', bg: '#f3e8ff' },
 ];
 
+export const NOTE_COLORS = [
+  { id: 'white', label: 'White', bg: '#ffffff', border: '#e2e8f0' },
+  { id: 'yellow', label: 'Yellow', bg: '#fefce8', border: '#fef08a' },
+  { id: 'blue', label: 'Blue', bg: '#eff6ff', border: '#bfdbfe' },
+  { id: 'green', label: 'Green', bg: '#f0fdf4', border: '#bbf7d0' },
+  { id: 'purple', label: 'Purple', bg: '#faf5ff', border: '#e9d5ff' },
+  { id: 'rose', label: 'Rose', bg: '#fff1f2', border: '#fecdd3' },
+];
+
 export const FONTS = {
   regular: 'normal',
   medium: '500',

@@ -11,7 +11,7 @@ import {
   Alert,
   Share,
 } from 'react-native';
-import { COLORS, CATEGORIES } from '../constants/theme';
+import { COLORS, CATEGORIES, NOTE_COLORS } from '../constants/theme';
 import { updateStoredNote, deleteStoredNote } from '../storage/notesStorage';
 
 export default function EditNoteScreen({ route, navigation }) {
@@ -21,6 +21,7 @@ export default function EditNoteScreen({ route, navigation }) {
   const [title, setTitle] = useState(initialNote?.title || '');
   const [content, setContent] = useState(initialNote?.content || '');
   const [category, setCategory] = useState(initialNote?.category || 'General');
+  const [selectedColor, setSelectedColor] = useState(initialNote?.color || 'white');
   const [isSaving, setIsSaving] = useState(false);
 
   // Available categories excluding the 'all' filter option
@@ -48,6 +49,7 @@ export default function EditNoteScreen({ route, navigation }) {
         title,
         content,
         category,
+        color: selectedColor,
       });
       navigation.goBack();
     } catch (error) {
@@ -144,6 +146,27 @@ export default function EditNoteScreen({ route, navigation }) {
                 >
                   {cat.label}
                 </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Note Color Theme Selector */}
+        <Text style={styles.label}>Card Color Theme</Text>
+        <View style={styles.colorRow}>
+          {NOTE_COLORS.map((c) => {
+            const isSelected = selectedColor === c.id;
+            return (
+              <TouchableOpacity
+                key={c.id}
+                style={[
+                  styles.colorCircle,
+                  { backgroundColor: c.bg, borderColor: isSelected ? COLORS.primary : c.border },
+                  isSelected && styles.colorCircleSelected,
+                ]}
+                onPress={() => setSelectedColor(c.id)}
+              >
+                {isSelected && <Text style={styles.checkmark}>✓</Text>}
               </TouchableOpacity>
             );
           })}
@@ -284,6 +307,28 @@ const styles = StyleSheet.create({
   categoryChipText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  colorRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 8,
+  },
+  colorCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colorCircleSelected: {
+    borderWidth: 2.5,
+    borderColor: COLORS.primary,
+  },
+  checkmark: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: 'bold',
   },
   contentInput: {
     backgroundColor: '#ffffff',
