@@ -55,6 +55,12 @@ export default function HomeScreen({ navigation }) {
     setNotes(updated);
   };
 
+  // Reset all active search and category filters
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+  };
+
   // Handle note deletion with confirmation dialog
   const handleDeleteNote = (note) => {
     Alert.alert(
@@ -137,6 +143,9 @@ export default function HomeScreen({ navigation }) {
       Alert.alert('Share Failed', 'Could not share this note.');
     }
   };
+
+  const isFiltering = searchQuery.length > 0 || selectedCategory !== 'all';
+  const pinnedCount = notes.filter((n) => n.isPinned).length;
 
   // Filter notes based on active search text and selected category
   const filteredNotes = notes
@@ -232,11 +241,20 @@ export default function HomeScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      {/* Sub-bar: Sort Options & Count summary */}
+      {/* Sub-bar: Summary Banner & Sort Options */}
       <View style={styles.sortBar}>
-        <Text style={styles.countText}>
-          {filteredNotes.length} {filteredNotes.length === 1 ? 'note' : 'notes'}
-        </Text>
+        <View style={styles.summaryContainer}>
+          <Text style={styles.countText}>
+            {isFiltering ? `${filteredNotes.length} of ${notes.length}` : `${notes.length}`} {notes.length === 1 ? 'note' : 'notes'}
+            {pinnedCount > 0 && ` • 📌 ${pinnedCount}`}
+          </Text>
+          {isFiltering && (
+            <TouchableOpacity style={styles.clearFilterPill} onPress={handleResetFilters}>
+              <Text style={styles.clearFilterPillText}>Reset</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         <View style={styles.sortOptionsGroup}>
           {SORT_OPTIONS.map((opt) => (
             <TouchableOpacity
@@ -277,9 +295,10 @@ export default function HomeScreen({ navigation }) {
         )}
         ListEmptyComponent={
           <EmptyState
-            isSearching={searchQuery.length > 0 || selectedCategory !== 'all'}
+            isSearching={isFiltering}
             searchQuery={searchQuery}
             onAddPress={() => navigation.navigate('AddNote')}
+            onResetFilters={handleResetFilters}
           />
         }
       />
@@ -391,10 +410,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 8,
   },
+  summaryContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   countText: {
     fontSize: 13,
     color: COLORS.textMuted,
     fontWeight: '500',
+  },
+  clearFilterPill: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  clearFilterPillText: {
+    fontSize: 11,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
   sortOptionsGroup: {
     flexDirection: 'row',
