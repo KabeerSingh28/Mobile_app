@@ -26,6 +26,10 @@ export default function EditNoteScreen({ route, navigation }) {
   // Available categories excluding the 'all' filter option
   const selectableCategories = CATEGORIES.filter((cat) => cat.id !== 'all');
 
+  // Word and character counts
+  const charCount = content.length;
+  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+
   const handleUpdate = async () => {
     if (!title.trim()) {
       Alert.alert('Missing Title', 'Please enter a title for your note.');
@@ -104,8 +108,11 @@ export default function EditNoteScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Title Input */}
-        <Text style={styles.label}>Title</Text>
+        {/* Title Input & Char Count */}
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Title</Text>
+          <Text style={styles.charCounter}>{title.length}/100</Text>
+        </View>
         <TextInput
           style={styles.titleInput}
           placeholder="Note title..."
@@ -143,7 +150,12 @@ export default function EditNoteScreen({ route, navigation }) {
         </View>
 
         {/* Note Content Input */}
-        <Text style={styles.label}>Note Content</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Note Content</Text>
+          <Text style={styles.statsText}>
+            {wordCount} {wordCount === 1 ? 'word' : 'words'} • {charCount} chars
+          </Text>
+        </View>
         <TextInput
           style={styles.contentInput}
           placeholder="Note content..."
@@ -224,14 +236,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.primary,
   },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    marginTop: 14,
+  },
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
-    marginBottom: 8,
-    marginTop: 14,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  charCounter: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  statsText: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
   titleInput: {
     backgroundColor: '#ffffff',

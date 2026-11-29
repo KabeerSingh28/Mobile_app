@@ -22,6 +22,10 @@ export default function AddNoteScreen({ navigation }) {
   // Available categories excluding the 'all' filter option
   const selectableCategories = CATEGORIES.filter((cat) => cat.id !== 'all');
 
+  // Word and character count statistics
+  const charCount = content.length;
+  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+
   const handleSave = async () => {
     // Validation: Title cannot be empty
     if (!title.trim()) {
@@ -61,8 +65,11 @@ export default function AddNoteScreen({ navigation }) {
         contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Title Input */}
-        <Text style={styles.label}>Title</Text>
+        {/* Title Input & Char Count */}
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Title</Text>
+          <Text style={styles.charCounter}>{title.length}/100</Text>
+        </View>
         <TextInput
           style={styles.titleInput}
           placeholder="e.g., Operating Systems Lecture Notes"
@@ -100,7 +107,12 @@ export default function AddNoteScreen({ navigation }) {
         </View>
 
         {/* Note Content Input */}
-        <Text style={styles.label}>Note Content</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Note Content</Text>
+          <Text style={styles.statsText}>
+            {wordCount} {wordCount === 1 ? 'word' : 'words'} • {charCount} chars
+          </Text>
+        </View>
         <TextInput
           style={styles.contentInput}
           placeholder="Type your note details here..."
@@ -148,14 +160,28 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    marginTop: 12,
+  },
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
-    marginBottom: 8,
-    marginTop: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  charCounter: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  statsText: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
   titleInput: {
     backgroundColor: '#ffffff',
