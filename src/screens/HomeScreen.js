@@ -1,18 +1,168 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS } from '../constants/theme';
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  Share,
+  StatusBar,
+  ScrollView,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { COLORS, CATEGORIES } from '../constants/theme';
+import { getStoredNotes, deleteStoredNote } from '../storage/notesStorage';
+import NoteCard from '../components/NoteCard';
+import EmptyState from '../components/EmptyState';
 
 export default function HomeScreen({ navigation }) {
+  const [notes, setNotes] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  // Load notes from AsyncStorage whenever the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      loadNotes();
+    }, [])
+  );
+
+  const loadNotes = async () => {
+    const stored = await getStoredNotes();
+    setNotes(stored);
+  };
+
+  // Handle note deletion with confirmation dialog
+  const handleDeleteNote = (note) => {
+    Alert.alert(
+      'Delete Note',
+      `Are you sure you want to delete "${note.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const updated = await deleteStoredNote(note.id);
+            setNotes(updated);
+          },
+        },
+      ]
+    );
+  };
+
+  // Handle sharing note content using native Share API
+  const handleShareNote = async (note) => {
+    try {
+      await Share.share({
+        title: note.title,
+        message: `${note.title}\n\n${note.content}\n\n— Shared from Notes App`,
+      });
+    } catch (error) {
+      console.error('Error sharing note:', error);
+      Alert.alert('Share Failed', 'Could not share this note.');
+    }
+  };
+
+  // Filter notes based on active search text and selected category
+  const filteredNotes = notes.filter((note) => {
+    const matchesSearch =
+      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      note.content.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesCategory =
+      selectedCategory === 'all' ||
+      (note.category && note.category.toLowerCase() === selectedCategory.toLowerCase());
+
+    return matchesSearch && matchesCategory;
+  });
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>All Notes</Text>
-      <Text style={styles.subtitle}>Welcome to your personal notes app</Text>
-      
-      <TouchableOpacity 
-        style={styles.button}
+      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <Text style={styles.searchIcon}>🔍</Text>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search notes by title or content..."
+          placeholderTextColor={COLORS.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          clearButtonMode="while-editing"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={styles.clearIcon}>✕</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Category Filter Chips */}
+      <View style={styles.filterWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScroll}
+        >
+          {CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.chip,
+                  isSelected && styles.chipSelected,
+                ]}
+                onPress={() => setSelectedCategory(cat.id)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    isSelected && styles.chipTextSelected,
+                  ]}
+                >
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Notes List or Empty State */}
+      <FlatList
+        data={filteredNotes}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <NoteCard
+            note={item}
+            onPress={() => navigation.navigate('EditNote', { note: item })}
+            onShare={() => handleShareNote(item)}
+            onDelete={() => handleDeleteNote(item)}
+          />
+        )}
+        ListEmptyComponent={
+          <EmptyState
+            isSearching={searchQuery.length > 0 || selectedCategory !== 'all'}
+            searchQuery={searchQuery}
+            onAddPress={() => navigation.navigate('AddNote')}
+          />
+        }
+      />
+
+      {/* Floating Action Button (FAB) to Add Note */}
+      <TouchableOpacity
+        style={styles.fab}
         onPress={() => navigation.navigate('AddNote')}
+        activeOpacity={0.85}
       >
-        <Text style={styles.buttonText}>+ Create New Note</Text>
+        <Text style={styles.fabIcon}>+</Text>
       </TouchableOpacity>
     </View>
   );
@@ -22,30 +172,88 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  searchIcon: {
+    fontSize: 16,
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
     color: COLORS.text,
+    padding: 0,
+  },
+  clearIcon: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    paddingHorizontal: 4,
+  },
+  filterWrapper: {
     marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    marginBottom: 24,
+  filterScroll: {
+    paddingHorizontal: 16,
+    gap: 8,
   },
-  button: {
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  chipSelected: {
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    borderColor: COLORS.primary,
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
+  chipText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
+  chipTextSelected: {
+    color: '#ffffff',
     fontWeight: '600',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 90, // Leave space for FAB
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  fabIcon: {
+    color: '#ffffff',
+    fontSize: 32,
+    lineHeight: 34,
+    fontWeight: '300',
   },
 });

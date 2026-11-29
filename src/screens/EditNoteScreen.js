@@ -1,55 +1,330 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS } from '../constants/theme';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  Share,
+} from 'react-native';
+import { COLORS, CATEGORIES } from '../constants/theme';
+import { updateStoredNote, deleteStoredNote } from '../storage/notesStorage';
 
 export default function EditNoteScreen({ route, navigation }) {
-  const note = route.params?.note;
+  const initialNote = route.params?.note;
+
+  // Initialize state with note details passed through navigation
+  const [title, setTitle] = useState(initialNote?.title || '');
+  const [content, setContent] = useState(initialNote?.content || '');
+  const [category, setCategory] = useState(initialNote?.category || 'General');
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Available categories excluding the 'all' filter option
+  const selectableCategories = CATEGORIES.filter((cat) => cat.id !== 'all');
+
+  const handleUpdate = async () => {
+    if (!title.trim()) {
+      Alert.alert('Missing Title', 'Please enter a title for your note.');
+      return;
+    }
+
+    if (!content.trim()) {
+      Alert.alert('Missing Content', 'Please enter content for your note.');
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      await updateStoredNote({
+        id: initialNote.id,
+        title,
+        content,
+        category,
+      });
+      navigation.goBack();
+    } catch (error) {
+      console.error('Error updating note:', error);
+      Alert.alert('Error', 'Failed to update note. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Note',
+      `Are you sure you want to delete "${initialNote?.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteStoredNote(initialNote.id);
+            navigation.goBack();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        title: title,
+        message: `${title}\n\n${content}\n\n— Shared from Notes App`,
+      });
+    } catch (error) {
+      console.error('Error sharing note:', error);
+      Alert.alert('Share Failed', 'Could not share this note.');
+    }
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Edit Note</Text>
-      <Text style={styles.subtitle}>
-        {note ? `Editing: ${note.title}` : 'Modify note details'}
-      </Text>
-      
-      <TouchableOpacity 
-        style={styles.button}
-        onPress={() => navigation.goBack()}
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+        keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.buttonText}>Go Back</Text>
-      </TouchableOpacity>
-    </View>
+        {/* Note Metadata Banner */}
+        <View style={styles.metaBanner}>
+          <Text style={styles.metaText}>
+            Created: {initialNote?.createdAt || 'N/A'}  •  Updated: {initialNote?.updatedAt || 'N/A'}
+          </Text>
+          <TouchableOpacity style={styles.shareBadge} onPress={handleShare}>
+            <Text style={styles.shareBadgeText}>↗ Share Note</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Title Input */}
+        <Text style={styles.label}>Title</Text>
+        <TextInput
+          style={styles.titleInput}
+          placeholder="Note title..."
+          placeholderTextColor={COLORS.textMuted}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+        />
+
+        {/* Category Selector */}
+        <Text style={styles.label}>Category</Text>
+        <View style={styles.categoryRow}>
+          {selectableCategories.map((cat) => {
+            const isSelected = category === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.categoryChip,
+                  { backgroundColor: isSelected ? cat.color : cat.bg },
+                ]}
+                onPress={() => setCategory(cat.id)}
+              >
+                <Text
+                  style={[
+                    styles.categoryChipText,
+                    { color: isSelected ? '#ffffff' : cat.color },
+                  ]}
+                >
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Note Content Input */}
+        <Text style={styles.label}>Note Content</Text>
+        <TextInput
+          style={styles.contentInput}
+          placeholder="Note content..."
+          placeholderTextColor={COLORS.textMuted}
+          value={content}
+          onChangeText={setContent}
+          multiline
+          textAlignVertical="top"
+        />
+
+        {/* Save & Cancel Buttons */}
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={() => navigation.goBack()}
+            disabled={isSaving}
+          >
+            <Text style={styles.cancelButtonText}>Cancel</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
+            onPress={handleUpdate}
+            disabled={isSaving}
+          >
+            <Text style={styles.saveButtonText}>
+              {isSaving ? 'Saving...' : 'Update Note'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Delete Button */}
+        <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
+          <Text style={styles.deleteButtonText}>🗑 Delete Note</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  flex: {
     flex: 1,
     backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+  container: {
+    flex: 1,
+  },
+  contentContainer: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  metaBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 10,
+  },
+  metaText: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    flex: 1,
+  },
+  shareBadge: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  shareBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
     color: COLORS.text,
     marginBottom: 8,
+    marginTop: 14,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
-  subtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    marginBottom: 24,
-  },
-  button: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
+  titleInput: {
+    backgroundColor: '#ffffff',
     borderRadius: 12,
-  },
-  buttonText: {
-    color: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     fontSize: 16,
     fontWeight: '600',
+    color: COLORS.text,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  categoryChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  categoryChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  contentInput: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 15,
+    lineHeight: 22,
+    color: COLORS.text,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    minHeight: 200,
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  saveButton: {
+    flex: 2,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
+  },
+  saveButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  deleteButton: {
+    marginTop: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.dangerLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  deleteButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.danger,
   },
 });
