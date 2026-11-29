@@ -8,16 +8,18 @@ const INITIAL_NOTES = [
   {
     id: '1',
     title: 'Welcome to Notes App 📝',
-    content: 'This is a clean, easy-to-use notes application built with React Native and Expo. You can add, edit, delete, and share your notes.',
+    content: 'This is a clean, easy-to-use notes application built with React Native and Expo Go. You can add, edit, delete, pin, and share your notes directly on your phone.',
     category: 'General',
+    isPinned: true,
     createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
     updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
   },
   {
     id: '2',
     title: 'College Viva Tips 🎓',
-    content: '1. Explain React Native components (View, Text, FlatList, TextInput).\n2. Explain AsyncStorage for data persistence.\n3. Explain React Navigation Stack and Share API.',
+    content: '1. Explain React Native components (View, Text, FlatList, TextInput).\n2. Explain AsyncStorage for persistent mobile data.\n3. Explain React Navigation Stack and native Share API.',
     category: 'Study',
+    isPinned: false,
     createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
     updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
   },
@@ -68,6 +70,7 @@ export async function addStoredNote(noteData) {
       title: noteData.title.trim(),
       content: noteData.content.trim(),
       category: noteData.category || 'General',
+      isPinned: false,
       createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
     };
@@ -94,6 +97,7 @@ export async function updateStoredNote(updatedNote) {
           title: updatedNote.title.trim(),
           content: updatedNote.content.trim(),
           category: updatedNote.category || note.category,
+          isPinned: updatedNote.isPinned !== undefined ? updatedNote.isPinned : note.isPinned,
           updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         };
       }
@@ -104,6 +108,30 @@ export async function updateStoredNote(updatedNote) {
     return updatedNotes;
   } catch (error) {
     console.error('Error updating note:', error);
+    throw error;
+  }
+}
+
+/**
+ * Toggle the pinned status of a note
+ */
+export async function togglePinStoredNote(noteId) {
+  try {
+    const currentNotes = await getStoredNotes();
+    const updatedNotes = currentNotes.map((note) => {
+      if (note.id === noteId) {
+        return {
+          ...note,
+          isPinned: !note.isPinned,
+        };
+      }
+      return note;
+    });
+
+    await saveStoredNotes(updatedNotes);
+    return updatedNotes;
+  } catch (error) {
+    console.error('Error toggling pin:', error);
     throw error;
   }
 }

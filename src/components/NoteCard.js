@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS, CATEGORIES } from '../constants/theme';
 
-export default function NoteCard({ note, onPress, onShare, onDelete }) {
+export default function NoteCard({ note, onPress, onShare, onDelete, onTogglePin }) {
   // Find category color configuration
   const categoryConfig = CATEGORIES.find(
     (cat) => cat.id.toLowerCase() === (note.category || 'general').toLowerCase()
@@ -10,18 +10,40 @@ export default function NoteCard({ note, onPress, onShare, onDelete }) {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[
+        styles.card,
+        note.isPinned && styles.cardPinned,
+      ]}
       onPress={onPress}
       activeOpacity={0.7}
     >
-      {/* Top Header: Category Tag & Date */}
+      {/* Top Header: Category Tag & Pin / Date */}
       <View style={styles.header}>
-        <View style={[styles.badge, { backgroundColor: categoryConfig.bg }]}>
-          <Text style={[styles.badgeText, { color: categoryConfig.color }]}>
-            {note.category || 'General'}
-          </Text>
+        <View style={styles.headerLeft}>
+          <View style={[styles.badge, { backgroundColor: categoryConfig.bg }]}>
+            <Text style={[styles.badgeText, { color: categoryConfig.color }]}>
+              {note.category || 'General'}
+            </Text>
+          </View>
+          {note.isPinned && (
+            <View style={styles.pinnedBadge}>
+              <Text style={styles.pinnedBadgeText}>📌 Pinned</Text>
+            </View>
+          )}
         </View>
-        <Text style={styles.date}>{note.updatedAt || note.createdAt}</Text>
+
+        <View style={styles.headerRight}>
+          <TouchableOpacity
+            style={styles.pinButton}
+            onPress={onTogglePin}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={[styles.pinIcon, note.isPinned && styles.pinIconActive]}>
+              {note.isPinned ? '📌' : '📍'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={styles.date}>{note.updatedAt || note.createdAt}</Text>
+        </View>
       </View>
 
       {/* Note Title */}
@@ -76,11 +98,25 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2, // Android shadow
   },
+  cardPinned: {
+    borderColor: '#c7d2fe',
+    backgroundColor: '#fafbff',
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   badge: {
     paddingHorizontal: 10,
@@ -90,6 +126,27 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  pinnedBadge: {
+    backgroundColor: '#e0e7ff',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  pinnedBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#4338ca',
+  },
+  pinButton: {
+    padding: 2,
+  },
+  pinIcon: {
+    fontSize: 14,
+    opacity: 0.5,
+  },
+  pinIconActive: {
+    opacity: 1,
   },
   date: {
     fontSize: 12,

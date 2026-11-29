@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, CATEGORIES } from '../constants/theme';
-import { getStoredNotes, deleteStoredNote } from '../storage/notesStorage';
+import { getStoredNotes, deleteStoredNote, togglePinStoredNote } from '../storage/notesStorage';
 import NoteCard from '../components/NoteCard';
 import EmptyState from '../components/EmptyState';
 
@@ -32,6 +32,12 @@ export default function HomeScreen({ navigation }) {
   const loadNotes = async () => {
     const stored = await getStoredNotes();
     setNotes(stored);
+  };
+
+  // Toggle pinned status of note
+  const handleTogglePin = async (note) => {
+    const updated = await togglePinStoredNote(note.id);
+    setNotes(updated);
   };
 
   // Handle note deletion with confirmation dialog
@@ -67,17 +73,24 @@ export default function HomeScreen({ navigation }) {
   };
 
   // Filter notes based on active search text and selected category
-  const filteredNotes = notes.filter((note) => {
-    const matchesSearch =
-      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      note.content.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredNotes = notes
+    .filter((note) => {
+      const matchesSearch =
+        note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        note.content.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesCategory =
-      selectedCategory === 'all' ||
-      (note.category && note.category.toLowerCase() === selectedCategory.toLowerCase());
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        (note.category && note.category.toLowerCase() === selectedCategory.toLowerCase());
 
-    return matchesSearch && matchesCategory;
-  });
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => {
+      // Pinned notes always appear first
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return 0;
+    });
 
   return (
     <View style={styles.container}>
@@ -145,6 +158,7 @@ export default function HomeScreen({ navigation }) {
             onPress={() => navigation.navigate('EditNote', { note: item })}
             onShare={() => handleShareNote(item)}
             onDelete={() => handleDeleteNote(item)}
+            onTogglePin={() => handleTogglePin(item)}
           />
         )}
         ListEmptyComponent={
