@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const STORAGE_KEY = '@notes_app_data';
 
 // Initial sample notes to show on first app launch
-const INITIAL_NOTES = [
+export const INITIAL_NOTES = [
   {
     id: '1',
     title: 'Welcome to Notes App 📝',
@@ -151,6 +151,32 @@ export async function deleteStoredNote(noteId) {
     return filteredNotes;
   } catch (error) {
     console.error('Error deleting note:', error);
+    throw error;
+  }
+}
+
+/**
+ * Reset storage to default sample notes
+ */
+export async function resetSampleStoredNotes() {
+  try {
+    await saveStoredNotes(INITIAL_NOTES);
+    return INITIAL_NOTES;
+  } catch (error) {
+    console.error('Error resetting sample notes:', error);
+    throw error;
+  }
+}
+
+/**
+ * Clear all notes from AsyncStorage
+ */
+export async function clearAllStoredNotes() {
+  try {
+    await saveStoredNotes([]);
+    return [];
+  } catch (error) {
+    console.error('Error clearing all notes:', error);
     throw error;
   }
 }

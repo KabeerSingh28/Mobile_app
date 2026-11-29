@@ -13,7 +13,13 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, CATEGORIES } from '../constants/theme';
-import { getStoredNotes, deleteStoredNote, togglePinStoredNote } from '../storage/notesStorage';
+import {
+  getStoredNotes,
+  deleteStoredNote,
+  togglePinStoredNote,
+  resetSampleStoredNotes,
+  clearAllStoredNotes,
+} from '../storage/notesStorage';
 import NoteCard from '../components/NoteCard';
 import EmptyState from '../components/EmptyState';
 import NotePreviewModal from '../components/NotePreviewModal';
@@ -68,6 +74,57 @@ export default function HomeScreen({ navigation }) {
     );
   };
 
+  // Handle storage management options
+  const handleOpenStorageMenu = () => {
+    Alert.alert(
+      'Notebook Options',
+      'Manage your notes storage or restore initial sample data.',
+      [
+        {
+          text: '🔄 Restore Sample Notes',
+          onPress: () => {
+            Alert.alert(
+              'Restore Samples?',
+              'This will reset your notebook to the initial sample notes.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Restore',
+                  onPress: async () => {
+                    const samples = await resetSampleStoredNotes();
+                    setNotes(samples);
+                  },
+                },
+              ]
+            );
+          },
+        },
+        {
+          text: '🗑 Clear All Notes',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Clear All Notes?',
+              'Are you sure you want to delete all saved notes? This action cannot be undone.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Clear All',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const empty = await clearAllStoredNotes();
+                    setNotes(empty);
+                  },
+                },
+              ]
+            );
+          },
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ]
+    );
+  };
+
   // Handle sharing note content using native Share API
   const handleShareNote = async (note) => {
     try {
@@ -114,22 +171,33 @@ export default function HomeScreen({ navigation }) {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <Text style={styles.searchIcon}>🔍</Text>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search notes by title or content..."
-          placeholderTextColor={COLORS.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          clearButtonMode="while-editing"
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text style={styles.clearIcon}>✕</Text>
-          </TouchableOpacity>
-        )}
+      {/* Search Bar & Options Button */}
+      <View style={styles.searchRow}>
+        <View style={styles.searchContainer}>
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search notes by title or content..."
+            placeholderTextColor={COLORS.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            clearButtonMode="while-editing"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={styles.clearIcon}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Options Button */}
+        <TouchableOpacity
+          style={styles.optionsButton}
+          onPress={handleOpenStorageMenu}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.optionsIcon}>⚙️</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Category Filter Chips */}
@@ -241,13 +309,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  searchContainer: {
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,
+    gap: 8,
+  },
+  searchContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
@@ -268,6 +342,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textMuted,
     paddingHorizontal: 4,
+  },
+  optionsButton: {
+    width: 44,
+    height: 44,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionsIcon: {
+    fontSize: 18,
   },
   filterWrapper: {
     marginBottom: 8,
