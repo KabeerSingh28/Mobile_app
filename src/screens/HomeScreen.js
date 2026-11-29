@@ -16,6 +16,7 @@ import { COLORS, CATEGORIES } from '../constants/theme';
 import { getStoredNotes, deleteStoredNote, togglePinStoredNote } from '../storage/notesStorage';
 import NoteCard from '../components/NoteCard';
 import EmptyState from '../components/EmptyState';
+import NotePreviewModal from '../components/NotePreviewModal';
 
 const SORT_OPTIONS = [
   { id: 'newest', label: '📅 Newest' },
@@ -28,6 +29,7 @@ export default function HomeScreen({ navigation }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
+  const [previewNote, setPreviewNote] = useState(null);
 
   // Load notes from AsyncStorage whenever the screen comes into focus
   useFocusEffect(
@@ -130,7 +132,7 @@ export default function HomeScreen({ navigation }) {
         )}
       </View>
 
-      {/* Category Filter Chips & Sort Controls */}
+      {/* Category Filter Chips */}
       <View style={styles.filterWrapper}>
         <ScrollView
           horizontal
@@ -199,7 +201,7 @@ export default function HomeScreen({ navigation }) {
         renderItem={({ item }) => (
           <NoteCard
             note={item}
-            onPress={() => navigation.navigate('EditNote', { note: item })}
+            onPress={() => setPreviewNote(item)}
             onShare={() => handleShareNote(item)}
             onDelete={() => handleDeleteNote(item)}
             onTogglePin={() => handleTogglePin(item)}
@@ -212,6 +214,14 @@ export default function HomeScreen({ navigation }) {
             onAddPress={() => navigation.navigate('AddNote')}
           />
         }
+      />
+
+      {/* Note Full-screen Reader Preview Modal */}
+      <NotePreviewModal
+        visible={previewNote !== null}
+        note={previewNote}
+        onClose={() => setPreviewNote(null)}
+        onEdit={(note) => navigation.navigate('EditNote', { note })}
       />
 
       {/* Floating Action Button (FAB) to Add Note */}
