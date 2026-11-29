@@ -17,10 +17,17 @@ import { getStoredNotes, deleteStoredNote, togglePinStoredNote } from '../storag
 import NoteCard from '../components/NoteCard';
 import EmptyState from '../components/EmptyState';
 
+const SORT_OPTIONS = [
+  { id: 'newest', label: '📅 Newest' },
+  { id: 'oldest', label: '⏳ Oldest' },
+  { id: 'alpha', label: '🔤 A-Z' },
+];
+
 export default function HomeScreen({ navigation }) {
   const [notes, setNotes] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
 
   // Load notes from AsyncStorage whenever the screen comes into focus
   useFocusEffect(
@@ -86,10 +93,19 @@ export default function HomeScreen({ navigation }) {
       return matchesSearch && matchesCategory;
     })
     .sort((a, b) => {
-      // Pinned notes always appear first
+      // Pinned notes always stay on top
       if (a.isPinned && !b.isPinned) return -1;
       if (!a.isPinned && b.isPinned) return 1;
-      return 0;
+
+      // Apply chosen sorting criterion
+      if (sortBy === 'oldest') {
+        return (a.id || 0) > (b.id || 0) ? 1 : -1;
+      }
+      if (sortBy === 'alpha') {
+        return a.title.localeCompare(b.title);
+      }
+      // Default: newest first (highest id/timestamp first)
+      return (b.id || 0) > (a.id || 0) ? 1 : -1;
     });
 
   return (
@@ -114,7 +130,7 @@ export default function HomeScreen({ navigation }) {
         )}
       </View>
 
-      {/* Category Filter Chips */}
+      {/* Category Filter Chips & Sort Controls */}
       <View style={styles.filterWrapper}>
         <ScrollView
           horizontal
@@ -144,6 +160,34 @@ export default function HomeScreen({ navigation }) {
             );
           })}
         </ScrollView>
+      </View>
+
+      {/* Sub-bar: Sort Options & Count summary */}
+      <View style={styles.sortBar}>
+        <Text style={styles.countText}>
+          {filteredNotes.length} {filteredNotes.length === 1 ? 'note' : 'notes'}
+        </Text>
+        <View style={styles.sortOptionsGroup}>
+          {SORT_OPTIONS.map((opt) => (
+            <TouchableOpacity
+              key={opt.id}
+              style={[
+                styles.sortChip,
+                sortBy === opt.id && styles.sortChipActive,
+              ]}
+              onPress={() => setSortBy(opt.id)}
+            >
+              <Text
+                style={[
+                  styles.sortChipText,
+                  sortBy === opt.id && styles.sortChipTextActive,
+                ]}
+              >
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Notes List or Empty State */}
@@ -243,9 +287,43 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontWeight: '600',
   },
+  sortBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  countText: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    fontWeight: '500',
+  },
+  sortOptionsGroup: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  sortChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+  },
+  sortChipActive: {
+    backgroundColor: COLORS.primaryLight,
+  },
+  sortChipText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
+  sortChipTextActive: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 4,
     paddingBottom: 90, // Leave space for FAB
   },
   fab: {
