@@ -14,6 +14,8 @@ import {
 import { COLORS, CATEGORIES, NOTE_COLORS } from '../constants/theme';
 import { updateStoredNote, deleteStoredNote } from '../storage/notesStorage';
 
+const MAX_TITLE_LENGTH = 100;
+
 export default function EditNoteScreen({ route, navigation }) {
   const initialNote = route.params?.note;
 
@@ -28,17 +30,39 @@ export default function EditNoteScreen({ route, navigation }) {
   const selectableCategories = CATEGORIES.filter((cat) => cat.id !== 'all');
 
   // Word and character counts
+  const trimmedContent = content.trim();
   const charCount = content.length;
-  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const wordCount = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
+  const isTitleNearLimit = title.length >= MAX_TITLE_LENGTH - 15;
 
   const handleUpdate = async () => {
-    if (!title.trim()) {
-      Alert.alert('Missing Title', 'Please enter a title for your note.');
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+
+    // Guard: Title cannot be empty
+    if (!cleanTitle) {
+      Alert.alert(
+        'Missing Title',
+        'Please enter a title for your note. Title cannot be empty or just spaces.'
+      );
       return;
     }
 
-    if (!content.trim()) {
-      Alert.alert('Missing Content', 'Please enter content for your note.');
+    // Guard: Content cannot be empty
+    if (!cleanContent) {
+      Alert.alert(
+        'Missing Content',
+        'Please enter some content for your note before updating.'
+      );
+      return;
+    }
+
+    // Guard: Safety character limit
+    if (cleanContent.length > 10000) {
+      Alert.alert(
+        'Content Too Long',
+        'Your note content exceeds the 10,000 character limit. Please shorten it.'
+      );
       return;
     }
 
@@ -46,15 +70,15 @@ export default function EditNoteScreen({ route, navigation }) {
       setIsSaving(true);
       await updateStoredNote({
         id: initialNote.id,
-        title,
-        content,
+        title: cleanTitle,
+        content: cleanContent,
         category,
         color: selectedColor,
       });
       navigation.goBack();
     } catch (error) {
       console.error('Error updating note:', error);
-      Alert.alert('Error', 'Failed to update note. Please try again.');
+      Alert.alert('Update Failed', 'An error occurred while updating. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -112,8 +136,15 @@ export default function EditNoteScreen({ route, navigation }) {
 
         {/* Title Input & Char Count */}
         <View style={styles.labelRow}>
-          <Text style={styles.label}>Title</Text>
-          <Text style={styles.charCounter}>{title.length}/100</Text>
+          <Text style={styles.label}>Title *</Text>
+          <Text
+            style={[
+              styles.charCounter,
+              isTitleNearLimit && styles.charCounterWarning,
+            ]}
+          >
+            {title.length}/{MAX_TITLE_LENGTH}
+          </Text>
         </View>
         <TextInput
           style={styles.titleInput}
@@ -121,7 +152,7 @@ export default function EditNoteScreen({ route, navigation }) {
           placeholderTextColor={COLORS.textMuted}
           value={title}
           onChangeText={setTitle}
-          maxLength={100}
+          maxLength={MAX_TITLE_LENGTH}
         />
 
         {/* Category Selector */}
@@ -174,7 +205,7 @@ export default function EditNoteScreen({ route, navigation }) {
 
         {/* Note Content Input */}
         <View style={styles.labelRow}>
-          <Text style={styles.label}>Note Content</Text>
+          <Text style={styles.label}>Note Content *</Text>
           <Text style={styles.statsText}>
             {wordCount} {wordCount === 1 ? 'word' : 'words'} • {charCount} chars
           </Text>
@@ -276,6 +307,10 @@ const styles = StyleSheet.create({
   charCounter: {
     fontSize: 12,
     color: COLORS.textMuted,
+  },
+  charCounterWarning: {
+    color: '#d97706',
+    fontWeight: '700',
   },
   statsText: {
     fontSize: 12,
